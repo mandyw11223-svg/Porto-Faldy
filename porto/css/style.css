@@ -1,0 +1,95 @@
+/* ==========================================================================
+   STYLE.CSS - Portofolio 2D Game Developer & Instructional Designer
+   ========================================================================== */
+
+/* Kustomisasi Scrollbar & Animasi Halus */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        h1, h2, h3, h4, .font-heading {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        
+        /* Pola Latar Belakang Halus */
+        .bg-grid-pattern {
+            background-image: radial-gradient(rgba(99, 102, 241, 0.12) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .dark .bg-grid-pattern {
+            background-image: radial-gradient(rgba(99, 102, 241, 0.15) 1px, transparent 1px);
+        }
+
+        /* Animasi Transisi Filter Kartu */
+        .project-card {
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease, box-shadow 0.3s ease;
+        }
+        .project-card.hidden-card {
+            display: none;
+        }
+
+        /* Line Clamp 2 Baris */
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        /* Masking gradien bawah pada foto profil Hero agar menyatu mulus dengan latar */
+        .hero-portrait-mask {
+            -webkit-mask-image: linear-gradient(to bottom, black 72%, transparent 100%);
+            mask-image: linear-gradient(to bottom, black 72%, transparent 100%);
+        }
+
+/* ==========================================================================
+   PERBAIKAN KONTRAS & DESAIN (hanya tampilan; hapus blok ini untuk kembali)
+   ========================================================================== */
+
+/* Mode terang */
+html:not(.dark) body { background-color:#f4f6fb !important; color:#0f172a; }
+html:not(.dark) .text-slate-500 { color:#475569 !important; }
+html:not(.dark) .text-slate-600 { color:#334155 !important; }
+html:not(.dark) .text-amber-500,
+html:not(.dark) .text-amber-600 { color:#b45309 !important; }
+html:not(.dark) .text-emerald-600 { color:#047857 !important; }
+html:not(.dark) .border-slate-200,
+html:not(.dark) [class*="border-slate-200/"] { border-color:#cbd5e1 !important; }
+
+/* Mode gelap */
+html.dark body { background-color:#070b18 !important; color:#f1f5f9; }
+html.dark .dark\:bg-slate-900 { background-color:#111a2f !important; }
+html.dark .dark\:bg-slate-800 { background-color:#1c2740 !important; }
+html.dark .dark\:border-slate-800 { border-color:#2b3a59 !important; }
+html.dark .dark\:border-slate-700 { border-color:#3d4f73 !important; }
+html.dark .dark\:text-slate-400 { color:#b6c2d6 !important; }
+html.dark .dark\:text-slate-300 { color:#dbe3ef !important; }
+html.dark .dark\:text-primary-400,
+html.dark .dark\:text-primary-500 { color:#a5b4fc !important; }
+
+/* Hero */
+#beranda .text-indigo-400 { color:#b4befe !important; }
+#beranda .text-slate-400 { color:#cbd5e1 !important; }
+
+/* Tombol hijau: teks putih lebih terbaca */
+.bg-emerald-600 { background-color:#047857 !important; }
+.bg-emerald-600:hover { background-color:#065f46 !important; }
+
+/* Navigasi & filter aktif lebih tegas (posisi tidak berubah) */
+.nav-link.font-semibold,
+.mobile-nav-link.font-semibold { background-color:#4338ca !important; color:#fff !important; }
+.filter-btn.active { background-color:#4338ca !important; box-shadow:0 6px 16px -6px rgba(67,56,202,.7) !important; }
+
+/* Kartu & judul */
+h1, h2, h3, h4 { text-wrap:balance; }
+p { text-wrap:pretty; }
+.project-card { box-shadow:0 1px 2px rgba(15,23,42,.06), 0 8px 24px -16px rgba(15,23,42,.25); }
+.project-card:hover { border-color:#6366f1 !important; box-shadow:0 18px 36px -18px rgba(67,56,202,.45); }
+
+/* Fokus keyboard & aksesibilitas gerak */
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
+    outline:3px solid #818cf8; outline-offset:3px;
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+}
+html:not(.dark) .project-card .text-slate-400 { color:#475569 !important; }
