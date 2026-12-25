@@ -191,17 +191,144 @@
         const mobileMenuBtn = document.getElementById('mobile-menu-btn');
         const mobileMenu = document.getElementById('mobile-menu');
         const mobileMenuIcon = document.getElementById('mobile-menu-icon');
+        const navbarPill = document.querySelector('.navbar-pill');
+
+        function closeMobileMenu() {
+            mobileMenu.classList.add('hidden');
+            mobileMenuIcon.classList.replace('fa-xmark', 'fa-bars');
+            mobileMenuBtn.setAttribute('aria-expanded', 'false');
+            mobileMenuBtn.setAttribute('aria-label', 'Buka Menu Navigasi');
+        }
 
         mobileMenuBtn.addEventListener('click', () => {
             const isHidden = mobileMenu.classList.contains('hidden');
-            if (isHidden) {
-                mobileMenu.classList.remove('hidden');
-                mobileMenuIcon.classList.replace('fa-bars', 'fa-xmark');
-            } else {
-                mobileMenu.classList.add('hidden');
-                mobileMenuIcon.classList.replace('fa-xmark', 'fa-bars');
+            mobileMenu.classList.toggle('hidden', !isHidden);
+            mobileMenuIcon.classList.replace(isHidden ? 'fa-bars' : 'fa-xmark', isHidden ? 'fa-xmark' : 'fa-bars');
+            mobileMenuBtn.setAttribute('aria-expanded', String(isHidden));
+            mobileMenuBtn.setAttribute('aria-label', isHidden ? 'Tutup Menu Navigasi' : 'Buka Menu Navigasi');
+        });
+
+        document.addEventListener('click', event => {
+            if (!(event.target instanceof Element) || !navbarPill.contains(event.target)) {
+                closeMobileMenu();
             }
         });
+
+        function updateDesktopNavIndicator(sectionId) {
+            const nav = document.querySelector('.navbar-desktop');
+            const activeLink = nav && nav.querySelector(`[data-nav="${sectionId}"]`);
+            const indicator = nav && nav.querySelector('.nav-active-indicator');
+            if (!activeLink || !indicator) return;
+
+            indicator.style.width = `${activeLink.offsetWidth}px`;
+            indicator.style.transform = `translate3d(${activeLink.offsetLeft}px, -50%, 0)`;
+        }
+
+        function syncNavbarScrollState() {
+            const isScrolled = window.scrollY > 40;
+            navbarPill.classList.toggle('is-scrolled', isScrolled);
+            if (isScrolled) closeMobileMenu();
+        }
+
+        window.addEventListener('scroll', syncNavbarScrollState, { passive: true });
+        window.addEventListener('resize', () => {
+            const activeLink = document.querySelector('.navbar-desktop .nav-link.font-semibold');
+            if (activeLink) updateDesktopNavIndicator(activeLink.dataset.nav);
+            if (window.innerWidth >= 768) closeMobileMenu();
+        });
+        window.addEventListener('load', () => {
+            const activeLink = document.querySelector('.navbar-desktop .nav-link.font-semibold');
+            if (activeLink) updateDesktopNavIndicator(activeLink.dataset.nav);
+        });
+        syncNavbarScrollState();
+
+        const hero = document.getElementById('beranda');
+        const heroParallaxLayers = hero.querySelectorAll('.hero-parallax-layer');
+        const heroScrollIndicator = hero.querySelector('.hero-scroll-indicator');
+        // Sesuaikan angka ini untuk mengatur kecepatan gerak vertikal tiap layer.
+        const heroParallaxSpeeds = { background: 0.15, photo: 0.25, text: 0.45 };
+        const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const mouseParallaxEnabled = !coarsePointer && !reducedMotion;
+        let targetPointerX = 0;
+        let targetPointerY = 0;
+        let pointerX = 0;
+        let pointerY = 0;
+        let heroParallaxFrame = 0;
+
+        function renderHeroParallax() {
+            heroParallaxFrame = 0;
+            const heroVisible = !hero.classList.contains('hidden');
+            const scrollOffset = heroVisible && !reducedMotion ? Math.max(0, window.scrollY) : 0;
+            const entranceOpacity = document.body.classList.contains('is-visible') ? 1 : 0;
+
+            if (!heroVisible || !mouseParallaxEnabled) {
+                targetPointerX = 0;
+                targetPointerY = 0;
+            }
+
+            if (mouseParallaxEnabled) {
+                pointerX += (targetPointerX - pointerX) * 0.14;
+                pointerY += (targetPointerY - pointerY) * 0.14;
+            } else {
+                pointerX = 0;
+                pointerY = 0;
+            }
+
+            const desktopScale = window.innerWidth >= 1024 && !reducedMotion ? 1.03 : 1;
+            heroParallaxLayers.forEach(layer => {
+                const layerName = layer.dataset.parallaxLayer;
+                const speed = heroParallaxSpeeds[layerName] || 0;
+                const mouseStrength = layerName === 'background' ? 12 : layerName === 'photo' ? -18 : 0;
+                const x = pointerX * mouseStrength;
+                const y = -scrollOffset * speed + pointerY * mouseStrength;
+                const scale = layerName === 'photo' ? desktopScale : 1;
+
+                layer.style.transform =
+                    `translate3d(var(--hero-entry-x, 0px), 0, 0) translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) ` +
+                    'translate(var(--tw-translate-x), var(--tw-translate-y)) ' +
+                    'rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) ' +
+                    `scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y)) scale(${scale})`;
+
+                if (layer.classList.contains('hero-parallax-text')) {
+                    layer.style.opacity = String(entranceOpacity * Math.max(0, 1 - scrollOffset / 260));
+                }
+            });
+
+            if (heroScrollIndicator) {
+                heroScrollIndicator.style.opacity = String(entranceOpacity * Math.max(0, 1 - scrollOffset / 180));
+            }
+
+            if (mouseParallaxEnabled &&
+                (Math.abs(targetPointerX - pointerX) > 0.001 || Math.abs(targetPointerY - pointerY) > 0.001)) {
+                requestHeroParallax();
+            }
+        }
+
+        function requestHeroParallax() {
+            if (!heroParallaxFrame) {
+                heroParallaxFrame = window.requestAnimationFrame(renderHeroParallax);
+            }
+        }
+
+        if (mouseParallaxEnabled) {
+            hero.addEventListener('pointermove', event => {
+                const bounds = hero.getBoundingClientRect();
+                targetPointerX = (event.clientX - bounds.left) / bounds.width - 0.5;
+                targetPointerY = (event.clientY - bounds.top) / bounds.height - 0.5;
+                requestHeroParallax();
+            });
+
+            hero.addEventListener('pointerleave', () => {
+                targetPointerX = 0;
+                targetPointerY = 0;
+                requestHeroParallax();
+            });
+        }
+
+        window.addEventListener('scroll', requestHeroParallax, { passive: true });
+        window.addEventListener('resize', requestHeroParallax);
+        requestHeroParallax();
 
         function navigateTo(sectionId) {
             // Sembunyikan semua halaman
@@ -218,11 +345,12 @@
             // Perbarui status aktif menu Desktop
             document.querySelectorAll('.nav-link').forEach(link => {
                 if (link.dataset.nav === sectionId) {
-                    link.className = 'nav-link px-3.5 py-2 rounded-lg text-sm font-semibold text-primary-600 bg-primary-50/80 dark:text-white dark:bg-slate-800 transition-colors';
+                    link.className = 'nav-link px-3.5 py-2 rounded-lg text-sm font-semibold text-primary-600 dark:text-white transition-colors';
                 } else {
                     link.className = 'nav-link px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-primary-600 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800/80 transition-colors';
                 }
             });
+            updateDesktopNavIndicator(sectionId);
 
             // Perbarui status aktif menu Mobile
             document.querySelectorAll('.mobile-nav-link').forEach(link => {
@@ -234,8 +362,7 @@
             });
 
             // Tutup menu mobile otomatis setelah klik & gulir ke atas halaman
-            mobileMenu.classList.add('hidden');
-            mobileMenuIcon.classList.replace('fa-xmark', 'fa-bars');
+            closeMobileMenu();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -382,3 +509,219 @@
         document.addEventListener('DOMContentLoaded', () => {
             renderProjects('all');
         });
+
+        const preloader = document.getElementById('preloader');
+        if (preloader) {
+            const preloaderName = 'Muchammad Refaldy Firdaus Sofan';
+            const typedName = document.getElementById('preloader-typed');
+            const progressTrack = document.getElementById('preloader-progress-track');
+            const progressFill = document.getElementById('preloader-progress-fill');
+            const progressPercent = document.getElementById('preloader-percent');
+            const root = document.documentElement;
+            const savedScrollY = window.scrollY;
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const progressDuration = prefersReducedMotion ? 0 : 2400;
+            const typingDuration = prefersReducedMotion ? 0 : 2100;
+            const startTime = performance.now();
+
+            root.classList.add('preloader-active');
+
+            function removePreloader() {
+                preloader.classList.add('is-leaving');
+                window.setTimeout(() => {
+                    preloader.remove();
+                    root.classList.remove('preloader-active');
+
+                    const previousScrollBehavior = root.style.scrollBehavior;
+                    root.style.scrollBehavior = 'auto';
+                    window.scrollTo(0, savedScrollY);
+                    root.style.scrollBehavior = previousScrollBehavior;
+                }, prefersReducedMotion ? 0 : 700);
+            }
+
+            function startHeroReveal() {
+                document.body.classList.add('is-visible');
+                window.setTimeout(() => {
+                    document.body.classList.add('hero-entrance-settled');
+                }, prefersReducedMotion ? 0 : 1600);
+                renderHeroParallax();
+                removePreloader();
+            }
+
+            function animatePreloader(timestamp) {
+                const elapsed = timestamp - startTime;
+                const progress = progressDuration === 0 ? 1 : Math.min(elapsed / progressDuration, 1);
+                const typedCharacters = typingDuration === 0
+                    ? preloaderName.length
+                    : Math.min(Math.floor((elapsed / typingDuration) * preloaderName.length), preloaderName.length);
+                const percentage = Math.round(progress * 100);
+
+                typedName.textContent = preloaderName.slice(0, typedCharacters);
+                progressFill.style.width = `${percentage}%`;
+                progressPercent.textContent = `${percentage}%`;
+                progressTrack.setAttribute('aria-valuenow', String(percentage));
+
+                if (progress === 1 && typedCharacters === preloaderName.length) {
+                    window.setTimeout(startHeroReveal, prefersReducedMotion ? 0 : 300);
+                    return;
+                }
+
+                window.requestAnimationFrame(animatePreloader);
+            }
+
+            window.requestAnimationFrame(animatePreloader);
+        }
+
+        const cursorCanvas = document.getElementById('cursor-canvas');
+        const cursorCanvasEnabled = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+        if (cursorCanvas && cursorCanvasEnabled) {
+            const cursorContext = cursorCanvas.getContext('2d');
+            if (!cursorContext) {
+                throw new Error('Canvas 2D context is unavailable');
+            }
+
+            const trail = [];
+            const sparkles = [];
+            const maxTrailPoints = 20;
+            const maxSparkles = 80;
+            let canvasWidth = 0;
+            let canvasHeight = 0;
+            let pixelRatio = 1;
+            let cursorAnimationFrame = 0;
+            let lastFrameTime = 0;
+
+            function resizeCursorCanvas() {
+                pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+                canvasWidth = window.innerWidth;
+                canvasHeight = window.innerHeight;
+                cursorCanvas.width = Math.round(canvasWidth * pixelRatio);
+                cursorCanvas.height = Math.round(canvasHeight * pixelRatio);
+                cursorContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+            }
+
+            function requestCursorFrame() {
+                if (!cursorAnimationFrame) {
+                    cursorAnimationFrame = window.requestAnimationFrame(renderCursorEffects);
+                }
+            }
+
+            function addSparkle(x, y, now) {
+                sparkles.push({
+                    x: x + (Math.random() - 0.5) * 18,
+                    y: y + (Math.random() - 0.5) * 18,
+                    velocityX: (Math.random() - 0.5) * 34,
+                    velocityY: (Math.random() - 0.5) * 34 - 8,
+                    size: 1.2 + Math.random() * 2,
+                    rotation: Math.random() * Math.PI,
+                    rotationSpeed: (Math.random() - 0.5) * 3,
+                    born: now,
+                    duration: 600 + Math.random() * 400,
+                    phase: Math.random() * Math.PI * 2
+                });
+
+                if (sparkles.length > maxSparkles) {
+                    sparkles.shift();
+                }
+            }
+
+            function drawSparkle(sparkle, opacity, scale) {
+                cursorContext.save();
+                cursorContext.translate(sparkle.x, sparkle.y);
+                cursorContext.rotate(sparkle.rotation);
+                cursorContext.scale(scale, scale);
+                cursorContext.globalAlpha = opacity;
+                cursorContext.fillStyle = '#e0e7ff';
+                cursorContext.shadowColor = '#a5b4fc';
+                cursorContext.shadowBlur = 9;
+                cursorContext.beginPath();
+                cursorContext.moveTo(0, -sparkle.size);
+                cursorContext.lineTo(sparkle.size * 0.22, -sparkle.size * 0.22);
+                cursorContext.lineTo(sparkle.size, 0);
+                cursorContext.lineTo(sparkle.size * 0.22, sparkle.size * 0.22);
+                cursorContext.lineTo(0, sparkle.size);
+                cursorContext.lineTo(-sparkle.size * 0.22, sparkle.size * 0.22);
+                cursorContext.lineTo(-sparkle.size, 0);
+                cursorContext.lineTo(-sparkle.size * 0.22, -sparkle.size * 0.22);
+                cursorContext.closePath();
+                cursorContext.fill();
+                cursorContext.restore();
+            }
+
+            function renderCursorEffects(timestamp) {
+                cursorAnimationFrame = 0;
+                const deltaTime = lastFrameTime
+                    ? Math.min((timestamp - lastFrameTime) / 1000, 0.05)
+                    : 0;
+                lastFrameTime = timestamp;
+                cursorContext.clearRect(0, 0, canvasWidth, canvasHeight);
+
+                while (trail.length && timestamp - trail[0].time > 380) {
+                    trail.shift();
+                }
+
+                cursorContext.lineCap = 'round';
+                cursorContext.shadowColor = 'rgba(129, 140, 248, .9)';
+                cursorContext.shadowBlur = 9;
+                for (let i = 1; i < trail.length; i++) {
+                    const start = trail[i - 1];
+                    const end = trail[i];
+                    const progress = i / (trail.length - 1);
+                    const fade = Math.max(0, 1 - (timestamp - start.time) / 380);
+                    const gradient = cursorContext.createLinearGradient(start.x, start.y, end.x, end.y);
+                    gradient.addColorStop(0, 'rgba(99, 102, 241, 0)');
+                    gradient.addColorStop(1, 'rgba(186, 230, 253, .95)');
+                    cursorContext.globalAlpha = fade * progress;
+                    cursorContext.strokeStyle = gradient;
+                    cursorContext.lineWidth = 1.5 + progress;
+                    cursorContext.beginPath();
+                    cursorContext.moveTo(start.x, start.y);
+                    cursorContext.lineTo(end.x, end.y);
+                    cursorContext.stroke();
+                }
+                cursorContext.globalAlpha = 1;
+                cursorContext.shadowBlur = 0;
+
+                for (let i = sparkles.length - 1; i >= 0; i--) {
+                    const sparkle = sparkles[i];
+                    const age = timestamp - sparkle.born;
+                    if (age >= sparkle.duration) {
+                        sparkles.splice(i, 1);
+                        continue;
+                    }
+
+                    sparkle.x += sparkle.velocityX * deltaTime;
+                    sparkle.y += sparkle.velocityY * deltaTime;
+                    sparkle.rotation += sparkle.rotationSpeed * deltaTime;
+                    const progress = age / sparkle.duration;
+                    const flicker = 0.72 + Math.sin(age * 0.025 + sparkle.phase) * 0.28;
+                    drawSparkle(sparkle, (1 - progress) * flicker, 1 - progress * 0.55);
+                }
+
+                if (trail.length || sparkles.length) {
+                    requestCursorFrame();
+                } else {
+                    lastFrameTime = 0;
+                }
+            }
+
+            resizeCursorCanvas();
+            window.addEventListener('resize', resizeCursorCanvas, { passive: true });
+            window.addEventListener('mousemove', event => {
+                const now = performance.now();
+                trail.push({ x: event.clientX, y: event.clientY, time: now });
+                if (trail.length > maxTrailPoints) {
+                    trail.shift();
+                }
+
+                addSparkle(event.clientX, event.clientY, now);
+                if (Math.random() < 0.3) {
+                    addSparkle(event.clientX, event.clientY, now);
+                }
+                requestCursorFrame();
+            });
+            window.addEventListener('mouseleave', () => {
+                trail.length = 0;
+                requestCursorFrame();
+            });
+        }
