@@ -1,4 +1,4 @@
-# Portofolio Web - Arya Pratama
+# Portofolio Web - Muchammad Refaldy Firdaus Sofan
 
 Paket situs web portofolio responsif (Mobile & Desktop) yang telah dipisahkan ke dalam struktur HTML, CSS, dan JavaScript.
 

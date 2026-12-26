@@ -26,7 +26,7 @@
         ctaText: 'Mainkan Demo',
         gradient: 'from-amber-500 to-orange-600',
         icon: '🏆',
-        url: 'https://petualangan-arena-juara.ai.studio/?utm_source=chatgpt.com'
+        url: 'https://petualangan-arena-juara.ai.studio/'
     },
     {
         id: 3,
@@ -38,7 +38,7 @@
         ctaText: 'Mainkan Demo',
         gradient: 'from-sky-500 to-blue-700',
         icon: '🏝️',
-        url: 'https://petualangan-pulau-pecahan.ai.studio/?utm_source=chatgpt.com'
+        url: 'https://petualangan-pulau-pecahan.ai.studio/'
     },
     {
         id: 4,
@@ -50,7 +50,7 @@
         ctaText: 'Mainkan Demo',
         gradient: 'from-emerald-500 to-teal-700',
         icon: '🌿',
-        url: 'https://petualangan-mengenal-alam.ai.studio/?utm_source=chatgpt.com'
+        url: 'https://petualangan-mengenal-alam.ai.studio/'
     },
     {
         id: 5,
@@ -60,7 +60,7 @@
         description: 'Karya desain 3D dalam video portofolio.',
         tags: ['Desain 3D', 'YouTube'],
         ctaText: 'Tonton Video',
-        gradient: 'from-violet-600 to-indigo-800',
+        gradient: 'from-slate-700 to-slate-900',
         icon: '🧊',
         url: 'https://youtu.be/9IzNBCxyAHQ?si=VlDC1kx8KeEZlx1U'
     },
@@ -393,103 +393,6 @@
             }, 2500);
         }
 
-        // 7. UNDUH ZIP PROYEK & TOAST NOTIFICATION
-        async function downloadProjectZip() {
-            try {
-                if (typeof JSZip === 'undefined') {
-                    showToast('Memuat modul ZIP, silakan coba sesaat lagi...');
-                    return;
-                }
-
-                showToast('Menyiapkan paket struktur HTML, CSS & JS (.zip)...');
-
-                const zip = new JSZip();
-
-                // 1. Ekstrak konten CSS kustom & buat file css/style.css
-                const styleTag = document.querySelector('head style');
-                const cssContent = `/* ==========================================================================\n` +
-                    `   STYLE.CSS - Portofolio 2D Game Developer & Instructional Designer\n` +
-                    `   ========================================================================== */\n\n` +
-                    (styleTag ? styleTag.textContent.trim() : '');
-
-                // 2. Ekstrak konten JavaScript utama & buat file js/script.js
-                const bodyScripts = Array.from(document.querySelectorAll('body script'));
-                const mainScriptTag = bodyScripts[bodyScripts.length - 1];
-                const jsContent = `/* ==========================================================================\n` +
-                    `   SCRIPT.JS - Logika Interaktif Portofolio\n` +
-                    `   ========================================================================== */\n\n` +
-                    (mainScriptTag ? mainScriptTag.textContent.trim() : '');
-
-                // 3. Susun ulang index.html bersih yang memanggil css/style.css dan js/script.js
-                const clonedDoc = document.documentElement.cloneNode(true);
-                const clonedStyle = clonedDoc.querySelector('head style');
-                if (clonedStyle) {
-                    const linkCss = document.createElement('link');
-                    linkCss.setAttribute('rel', 'stylesheet');
-                    linkCss.setAttribute('href', 'css/style.css');
-                    clonedStyle.replaceWith(linkCss);
-                }
-
-                const clonedBodyScripts = Array.from(clonedDoc.querySelectorAll('body script'));
-                const clonedMainScript = clonedBodyScripts[clonedBodyScripts.length - 1];
-                if (clonedMainScript) {
-                    const scriptSrc = document.createElement('script');
-                    scriptSrc.setAttribute('src', 'js/script.js');
-                    clonedMainScript.replaceWith(scriptSrc);
-                }
-
-                // Bersihkan elemen dinamis hasil render awal agar dirender segar oleh js/script.js
-                const clonedGrid = clonedDoc.querySelector('#projects-grid');
-                if (clonedGrid) clonedGrid.innerHTML = '';
-
-                const cleanHtmlContent = '<!DOCTYPE html>\n' + clonedDoc.outerHTML;
-
-                // 4. File dokumentasi README.md
-                const readmeContent = `# Portofolio Web - Arya Pratama\n\n` +
-                    `Paket situs web portofolio responsif (Mobile & Desktop) yang telah dipisahkan ke dalam struktur HTML, CSS, dan JavaScript.\n\n` +
-                    `## Struktur Folder\n` +
-                    `- \`index.html\` : Struktur utama halaman web (Beranda, Proyek, Keahlian, Tentang, Kontak).\n` +
-                    `- \`css/style.css\` : Gaya kustom, animasi kartu, dan efek masking foto profil.\n` +
-                    `- \`js/script.js\` : Logika navigasi halaman, daftar proyek, dan pengalih Dark/Light mode.\n` +
-                    `- \`assets/modul-ajar.pdf\` : Modul ajar permainan interaktif berbasis Google AI Studio.\n` +
-                    `- \`assets/cv-muchammad-refaldy-firdaus-sofan.pdf\` : CV Muchammad Refaldy Firdaus Sofan.\n\n` +
-                    `## Cara Menjalankan\n` +
-                    `1. Ekstrak seluruh isi file \`portofolio-web.zip\` ke dalam satu folder.\n` +
-                    `2. Buka \`index.html\` menggunakan browser (Chrome, Edge, Safari, atau Firefox).\n`;
-
-                // Masukkan semua file ke dalam arsip ZIP
-                zip.file('index.html', cleanHtmlContent);
-                zip.file('css/style.css', cssContent);
-                zip.file('js/script.js', jsContent);
-                const moduleResponse = await fetch('assets/modul-ajar.pdf');
-                if (!moduleResponse.ok) {
-                    throw new Error(`Gagal memuat PDF modul: ${moduleResponse.status}`);
-                }
-                zip.file('assets/modul-ajar.pdf', await moduleResponse.blob());
-                const cvResponse = await fetch('assets/cv-muchammad-refaldy-firdaus-sofan.pdf');
-                if (!cvResponse.ok) {
-                    throw new Error(`Gagal memuat CV PDF: ${cvResponse.status}`);
-                }
-                zip.file('assets/cv-muchammad-refaldy-firdaus-sofan.pdf', await cvResponse.blob());
-                zip.file('README.md', readmeContent);
-
-                const blob = await zip.generateAsync({ type: 'blob' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'portofolio-web.zip';
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-
-                showToast('Berhasil! ZIP proyek dan file PDF terunduh.');
-            } catch (err) {
-                console.error(err);
-                showToast('Gagal membuat file ZIP. Silakan coba lagi.');
-            }
-        }
-
         function showToast(message) {
             const toast = document.getElementById('toast-notification');
             const toastMsg = document.getElementById('toast-message');
@@ -632,7 +535,7 @@
                 cursorContext.scale(scale, scale);
                 cursorContext.globalAlpha = opacity;
                 cursorContext.fillStyle = '#e0e7ff';
-                cursorContext.shadowColor = '#a5b4fc';
+                cursorContext.shadowColor = '#5eead4';
                 cursorContext.shadowBlur = 9;
                 cursorContext.beginPath();
                 cursorContext.moveTo(0, -sparkle.size);
@@ -669,7 +572,7 @@
                     const progress = i / (trail.length - 1);
                     const fade = Math.max(0, 1 - (timestamp - start.time) / 380);
                     const gradient = cursorContext.createLinearGradient(start.x, start.y, end.x, end.y);
-                    gradient.addColorStop(0, 'rgba(99, 102, 241, 0)');
+                    gradient.addColorStop(0, 'rgba(20, 184, 166, 0)');
                     gradient.addColorStop(1, 'rgba(186, 230, 253, .95)');
                     cursorContext.globalAlpha = fade * progress;
                     cursorContext.strokeStyle = gradient;
